@@ -1788,7 +1788,7 @@ void main(){
 
   /* events */
   /* warm-up: review 1-2 cards before a fresh focus session */
-  let warmList=[], warmI=0, warmOn=false;
+  let warmList=[], warmI=0, warmOn=false, warmHideT=null;
   function warmCards(){ return state.cards.filter(c=>!c.ex); }
   function openWarm(){
     const cs=warmCards(); if(!cs.length) return false;
@@ -1800,7 +1800,7 @@ void main(){
       for(;k<left.length-1;k++){ r-=wt(left[k]); if(r<=0) break; }
       picks.push(left[k]);
     }
-    warmList=picks; warmI=0; warmOn=true; $('warm-off').checked=false;
+    warmList=picks; warmI=0; warmOn=true; clearTimeout(warmHideT); $('warm-off').checked=false;
     const el=$('warm'); el.hidden=false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     showWarm(); return true;
   }
@@ -1825,7 +1825,7 @@ void main(){
   function rec(c,right){ if(right) c.ok=(c.ok||0)+1; else c.miss=(c.miss||0)+1; c.last=Date.now(); save(); }
   function closeWarm(go){
     if($('warm-off').checked){ state.settings.warmup=false; save(); $('warm-set').checked=false; toast('之後不會再跳出暖身，可在 AI SETUP 打開'); }
-    warmOn=false; const el=$('warm'); el.classList.remove('show'); setTimeout(()=>{ el.hidden=true; },300);
+    warmOn=false; const el=$('warm'); el.classList.remove('show'); clearTimeout(warmHideT); warmHideT=setTimeout(()=>{ el.hidden=true; },300);
     showCard(false);
     if(go){ sfx('start'); start(); hideDone(); window.StudyLofi&&StudyLofi.autoPlay(); }
   }
