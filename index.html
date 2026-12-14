@@ -1924,17 +1924,26 @@ void main(){
   try{ Object.assign(ai, JSON.parse(localStorage.getItem(AIKEY))||{}); }catch(e){}
   $('ai-key').value=ai.key; $('ai-model').value=ai.model;
   const saveAI=()=>{ try{ localStorage.setItem(AIKEY, JSON.stringify(ai)); }catch(e){} };
+  let onWait=null;
   async function gemini(prompt, temp){
     if(!ai.key){ $('ai-set-box').open=true; throw new Error('還沒設定 API key，請先在下方「AI Setup」貼上金鑰'); }
     const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(ai.model||'gemini-flash-latest')+':generateContent';
-    let res;
-    try{
-      res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':ai.key},
-        body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:temp??.4,responseMimeType:'application/json'}})});
-    }catch(e){ throw new Error('連不上 Gemini，請檢查網路'); }
-    const data=await res.json().catch(()=>({}));
+    const body=JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:temp??.4,responseMimeType:'application/json'}});
+    let res, data;
+    // the model is sometimes overloaded (503/500): wait and retry twice
+    for(let attempt=0; ; attempt++){
+      try{ res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':ai.key},body}); }
+      catch(e){ throw new Error('連不上 Gemini，請檢查網路'); }
+      data=await res.json().catch(()=>({}));
+      if((res.status===503||res.status===500) && attempt<2){
+        if(onWait) onWait(attempt+1);
+        await new Promise(r=>setTimeout(r,(attempt+1)*2500)); continue;
+      }
+      break;
+    }
     if(!res.ok){
       const m=(data.error&&data.error.message)||('HTTP '+res.status);
+      if(res.status===503||res.status===500) throw new Error('Gemini 現在太多人在用，重試 2 次還是忙線。等一兩分鐘再試，或在 AI SETUP 換一個模型名稱');
       if(res.status===400 && /API key/i.test(m)) throw new Error('API key 無效，請重新確認');
       if(res.status===429) throw new Error('免費額度用完或請求太頻繁，等一下再試');
       if(res.status===404) throw new Error('找不到模型「'+ai.model+'」，請在設定改模型名稱');
@@ -2010,6 +2019,7 @@ ${notes}
     const st=$('ai-status'); st.classList.remove('ai-err');
     if(notes.length<8){ st.textContent='先寫下這輪念了什麼（至少一兩句）'; st.classList.add('ai-err'); $('ai-notes').focus(); return; }
     $('ai-gen').disabled=true; $('ai-redo').disabled=true; st.textContent='AI 出題中…';
+    onWait=n=>{ st.textContent='Gemini 忙線中，自動重試第 '+n+' 次…'; };
     try{
       const j=await askJSON(CARD_PROMPT(sub,notes),.5);
       pending=cleanCards(j).map(c=>Object.assign(c,{sub:j.subject||sub||''}));
@@ -2081,6 +2091,7 @@ ${w.weak.join('\n')||'無'}
     const w=weekData();
     if(!w.count){ st.textContent='這 7 天還沒有完成的番茄，先念一輪再來'; st.classList.add('ai-err'); return; }
     $('ai-sum').disabled=true; st.textContent='AI 整理中…';
+    onWait=n=>{ st.textContent='Gemini 忙線中，自動重試第 '+n+' 次…'; };
     try{
       const j=await askJSON(SUM_PROMPT(w),.6);
       const L=a=>Array.isArray(a)?a.map(String).filter(Boolean):[];
@@ -2102,7 +2113,8 @@ ${w.weak.join('\n')||'無'}
   /* setup */
   $('ai-save').onclick=()=>{ ai.key=$('ai-key').value.trim(); ai.model=$('ai-model').value.trim()||'gemini-flash-latest'; saveAI(); $('ai-set-status').classList.remove('ai-err'); $('ai-set-status').textContent=ai.key?'已儲存在這台裝置':'已清除金鑰'; };
   $('ai-test').onclick=async()=>{
-    $('ai-save').onclick(); const st=$('ai-set-status'); st.textContent='測試中…';
+    $('ai-save').onclick(); const st=$('ai-set-status'); st.textContent='測試中…'; st.classList.remove('ai-err');
+    onWait=n=>{ st.textContent='Gemini 忙線中，自動重試第 '+n+' 次…'; };
     try{ const j=await askJSON('只輸出這個 JSON：{"ok":true}',0); st.textContent=j&&j.ok?'連線成功，模型：'+ai.model:'有回應，但格式怪怪的'; }
     catch(e){ st.textContent=e.message; st.classList.add('ai-err'); }
   };
