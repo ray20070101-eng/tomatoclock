@@ -182,6 +182,32 @@ textarea::placeholder,.drawer input::placeholder{color:var(--faint)}
 .fmt{font-size:12px;color:var(--dim);margin:0;line-height:1.9}
 .fmt code{font-family:var(--body);background:var(--panel-2);border:1px solid var(--line);padding:1px 6px;color:var(--fg)}
 .toast{font-size:13px;color:var(--dim)}
+.ai-tag{font-family:var(--label);font-size:10px;letter-spacing:.16em;color:var(--void);background:var(--chip);padding:1px 6px;margin-left:10px;vertical-align:4px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--void);border:1px solid var(--line-2);color:var(--fg);font:400 15px var(--body);padding:10px 14px;border-radius:2px;cursor:pointer;overflow-wrap:anywhere}
+.opt:hover:not(:disabled){border-color:var(--fg)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#7fd3a0;color:#9fe3b8}
+.opt.wrong{border-color:#e27b7b;color:#f0a3a3;text-decoration:line-through}
+.stat{font-family:var(--label);font-size:11px;letter-spacing:.14em;color:var(--faint)}
+.ai-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.ai-list li{border:1px solid var(--line);padding:10px 12px;font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:flex-start}
+.ai-list li input{margin-top:5px;accent-color:var(--chip)}
+.ai-list .k{font-family:var(--label);font-size:10px;letter-spacing:.14em;color:var(--faint);display:block}
+.ai-sum{border:1px solid var(--line);padding:14px;font-size:14px;line-height:1.8}
+.ai-sum h4{margin:12px 0 4px;font-family:var(--label);font-weight:500;font-size:12px;letter-spacing:.18em;color:var(--dim)}
+.ai-sum h4:first-child{margin-top:0}
+.ai-sum ul{margin:0;padding-left:18px}
+.ai-sum .head{font-family:var(--zh-serif);font-size:18px;margin:0}
+.ai-sum table{width:100%;border-collapse:collapse;font-size:13px}
+.ai-sum td{border-top:1px solid var(--line);padding:4px 0}
+.ai-sum td:last-child{text-align:right;color:var(--dim)}
+.ai-err{color:#f0a3a3}
+.warm{width:min(560px,calc(100vw - 32px))}
+.warm .wq{margin:0;font-family:var(--zh-serif);font-size:22px;line-height:1.5;overflow-wrap:anywhere}
+.warm .wa{margin:0;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+.warm .row{justify-content:flex-end}
+.warm .skipnote{margin-right:auto;font-size:12px;color:var(--faint);display:flex;align-items:center;gap:6px;cursor:pointer}
 footer .shell{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:22px}
 
 /* ---------- colour themes ---------- */
@@ -244,7 +270,7 @@ body.rain .radio{background:rgb(16 18 22/.55);-webkit-backdrop-filter:blur(10px)
 .done-sub{margin:0;color:var(--dim);font-size:14px}
 .done-quote{margin:4px 0 6px;padding:12px 0 0 0;border-top:1px solid var(--line);font-family:var(--zh-serif);font-size:18px;line-height:1.6;letter-spacing:.06em;color:var(--fg)}
 .done-quote::before{content:"“";font-family:var(--serif);font-size:34px;line-height:0;vertical-align:-12px;margin-right:6px;color:var(--faint)}
-.done .btn{align-self:flex-end;min-width:88px;justify-content:center}
+.done .btn{min-width:88px;justify-content:center}
 @media (prefers-reduced-motion:reduce){.done.show{animation:none;opacity:1}}
 
 /* ---------- help popovers + tour ---------- */
@@ -462,7 +488,7 @@ body.rain nav{background:rgb(8 10 13/.55)}
   <div class="shell">
     <a class="logo" href="#timer">Study.</a>
     <div class="links"><a href="#timer">TIMER</a><a href="#record">RECORD</a><a href="#music">MUSIC</a><a href="#review">REVIEW</a></div>
-    <div class="nav-right"><button class="skin-btn" id="skin-btn" aria-label="換主題顏色" aria-expanded="false"><i></i></button><button class="ver-tag" id="cl-open" aria-label="更新紀錄"><b>DEMO</b>v0.2</button><button class="guide-open" id="guide-open">GUIDE</button><span class="lbl" id="today"></span></div>
+    <div class="nav-right"><button class="skin-btn" id="skin-btn" aria-label="換主題顏色" aria-expanded="false"><i></i></button><button class="ver-tag" id="cl-open" aria-label="更新紀錄"><b>DEMO</b>v0.3</button><button class="guide-open" id="guide-open">GUIDE</button><span class="lbl" id="today"></span></div>
   </div>
 </nav>
 
@@ -596,15 +622,51 @@ body.rain nav{background:rgb(8 10 13/.55)}
         <span class="lbl" id="review-hint">休息時會自動抽一張卡片考你</span>
         <div id="card" hidden style="display:contents">
           <p class="q" id="card-q"></p>
+          <div class="opts" id="card-opts" hidden></div>
           <p class="a" id="card-a" hidden></p>
+          <div class="row" id="card-grade" hidden>
+            <span class="stat">這張你記得嗎？</span>
+            <button class="btn small" id="g-ok">記得</button>
+            <button class="btn small" id="g-miss">忘了</button>
+          </div>
           <div class="row">
             <button class="btn small" id="flip">看答案</button>
             <button class="btn small" id="next">換一張</button>
             <button class="btn small ghost" id="del">刪除</button>
+            <span class="stat" id="card-stat"></span>
           </div>
         </div>
       </div>
       <div class="tools">
+        <details id="ai-box" open>
+          <summary><span>AI Cards<span class="zh">AI 幫你出題</span></span></summary>
+          <div class="drawer">
+            <p class="fmt">番茄結束後，用幾句話寫下這輪念了什麼（或貼上筆記），AI 會出 3～5 題問答題和選擇題。</p>
+            <input id="ai-sub" placeholder="科目（會自動帶入上方的科目）" maxlength="40">
+            <textarea id="ai-notes" rows="4" placeholder="例：TCP 三向交握 SYN、SYN-ACK、ACK，用來建立可靠連線…" maxlength="4000"></textarea>
+            <div class="row"><button class="btn small" id="ai-gen">AI 出題</button><span class="toast" id="ai-status"></span></div>
+            <ul class="ai-list" id="ai-preview" hidden></ul>
+            <div class="row" id="ai-add-row" hidden><button class="btn small" id="ai-add">加入勾選的卡片</button><button class="btn small ghost" id="ai-redo">重新出題</button></div>
+          </div>
+        </details>
+        <details id="ai-sum-box">
+          <summary><span>AI Summary<span class="zh">本週學習摘要</span></span></summary>
+          <div class="drawer">
+            <p class="fmt">統整過去 7 天的番茄紀錄和複習卡答對答錯，請 AI 寫一份摘要和下週建議。時數由網站自己計算，AI 只負責分析。</p>
+            <div class="row"><button class="btn small" id="ai-sum">產生摘要</button><span class="toast" id="ai-sum-status"></span></div>
+            <div class="ai-sum" id="ai-sum-out" hidden></div>
+          </div>
+        </details>
+        <details id="ai-set-box">
+          <summary><span>AI Setup<span class="zh">金鑰設定</span></span></summary>
+          <div class="drawer">
+            <p class="fmt">使用 Google Gemini。到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--fg)">Google AI Studio</a> 免費申請 API key 貼到下面。金鑰只存在這台裝置的瀏覽器，不會上傳到網站或 GitHub。</p>
+            <input id="ai-key" type="password" placeholder="貼上 Gemini API key" autocomplete="off">
+            <input id="ai-model" placeholder="模型名稱" value="gemini-flash-latest">
+            <label class="fmt" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="warm-set" style="width:auto">開始專注前先抽卡暖身（Warm-up）</label>
+            <div class="row"><button class="btn small" id="ai-save">儲存</button><button class="btn small ghost" id="ai-test">測試連線</button><span class="toast" id="ai-set-status"></span></div>
+          </div>
+        </details>
         <details>
           <summary><span>Import<span class="zh">從 CollaNote 匯入</span></span></summary>
           <div class="drawer">
@@ -640,10 +702,10 @@ body.rain nav{background:rgb(8 10 13/.55)}
     <div class="g-top"><span class="lbl">Changelog · 版本進化史</span><button class="g-skip" id="cl-close">CLOSE ✕</button></div>
     <div class="cl-hero">
       <h2 class="cl-ver" id="cl-title">Study. <em>Evolution</em></h2>
-      <div class="cl-meta"><span class="cl-code">進化史</span><span class="lbl">Current · Demo 0.2</span></div>
+      <div class="cl-meta"><span class="cl-code">進化史</span><span class="lbl">Current · Demo 0.3</span></div>
     </div>
     <div class="cl-body" id="cl-body">
-      <section class="cl-rel latest"><div class="cl-rel-head"><h3 class="cl-rel-ver">Demo <em>0.2</em></h3><span class="cl-badge">LATEST</span><div class="cl-meta"><span class="cl-code">代號　黑膠</span><span class="lbl">Vinyl · 2026.10.31</span></div></div><div class="cl-group"><div class="cl-kind"><i></i>NEW</div><ul class="cl-items"><li><b>Lo-fi Hip Hop 電台</b><span>音樂區內建即時生成的 lo-fi hip hop：Rhodes 爵士和弦、boom-bap 鼓組、側鏈律動，不用網路也不用帳號。<code>NEW VIBE</code> 換和弦進行，可選黑膠沙沙聲、專注時自動播。</span></li><li><b>Spotify 歌單</b><span>電台下方放上精選 lo-fi 歌單，網站版可以直接在頁面上播放。</span></li><li><b>六種主題顏色</b><span>導覽列的小圓點切換 <code>MIDNIGHT</code> <code>OCEAN</code> <code>EMBER</code> <code>FOREST</code> <code>PLUM</code> <code>DAWN</code>，背景有慢慢飄動的光暈。</span></li><li><b>提示音</b><span>開始、暫停、最後 3 秒、專注結束、休息結束各有不同的鈴聲，<code>SFX</code> 可以關掉。</span></li><li><b>時間到卡片</b><span>結束時跳出 Time’s up 卡片，偷偷塞一句心靈雞湯。切到別的分頁時標題會閃爍，Android 會震動。</span></li><li><b>各區操作說明</b><span>每一區標題旁的 <code>?</code> 打開那一區的說明卡。</span></li><li><b>介面導覽</b><span>聚光燈一站一站介紹整個頁面，從說明卡或教學最後一頁進入。</span></li><li><b>本週長條圖</b><span>今日紀錄下方顯示過去 7 天的專注分鐘。</span></li><li><b>計時不怕重新整理</b><span>倒數到一半關掉或重新整理，回來會接著倒數；離開時剛好結束的番茄也會照樣記錄。</span></li><li><b>快捷鍵</b><span><code>SPACE</code> 開始／暫停、<code>R</code> 重設、<code>N</code> 跳過、<code>L</code> 開關電台。</span></li></ul></div><div class="cl-group"><div class="cl-kind imp"><i></i>IMPROVED</div><ul class="cl-items"><li><b>螢幕保持亮著</b><span>計時中會請瀏覽器不要讓螢幕變暗，用手機念書更方便。</span></li><li><b>換形狀按鈕</b><span>移到錶盤右上角，不再被雨天按鈕擋住。</span></li></ul></div><div class="cl-group"><div class="cl-kind fix"><i></i>FIXED</div><ul class="cl-items"><li><b>iPad 背景變白</b><span>Safari 對透明畫布的處理不同，改用相容的方式。</span></li><li><b>iPhone／iPad 沒有鈴聲</b><span>第一次點頁面就解鎖聲音。</span></li><li><b>手機上按不到教學按鈕</b><span>教學和更新視窗內容改成可以捲動，按鈕固定在底部。</span></li><li><b>SKIP 圖示變成 emoji</b><span>在 iPad 上改回白色三角形。</span></li></ul></div></section><section class="cl-rel"><div class="cl-rel-head"><h3 class="cl-rel-ver">Demo <em>0.1</em></h3><div class="cl-meta"><span class="cl-code">代號　雨夜</span><span class="lbl">Rainfall · 2026.10.31</span></div></div><div class="cl-group"><div class="cl-kind"><i></i>NEW</div><ul class="cl-items"><li><b>雨天模式</b><span>右下角一鍵切換，3・2・1 倒數動畫後進入雨夜窗景。按 <code>ESC</code> 離開。</span></li><li><b>雨聲白噪音</b><span>即時合成的雨聲，可以開關、調音量。</span></li><li><b>五種旋轉雕塑</b><span><code>KNOT</code> <code>TWIST</code> <code>GYRO</code> <code>MERCURY</code> <code>JACK</code>，形狀會融化變成下一個。</span></li><li><b>黑膠唱片音樂背景</b><span>音樂區換上銀色黑膠和彩虹光。</span></li><li><b>新手教學</b><span>6 頁動畫介紹番茄鐘五大步驟與五大心法。</span></li><li><b>休息教練</b><span>計時器下方的提示卡跟著狀態提醒該做什麼。</span></li></ul></div><div class="cl-group"><div class="cl-kind imp"><i></i>IMPROVED</div><ul class="cl-items"><li><b>時間設定即時套用</b><span>F／S／L 邊打邊生效。</span></li><li><b>手機版雨天按鈕</b><span>縮成圓形圖示。</span></li></ul></div><div class="cl-group"><div class="cl-kind fix"><i></i>FIXED</div><ul class="cl-items"><li><b>S／L 點不到</b><span>雨聲面板不再疊在時間設定上。</span></li></ul></div></section><section class="cl-rel origin"><div class="cl-rel-head"><h3 class="cl-rel-ver">Origin</h3><div class="cl-meta"><span class="cl-code">起點</span><span class="lbl">Study. · 2026.10.30</span></div></div><div class="cl-group"><div class="cl-kind"><i></i>FIRST</div><ul class="cl-items"><li><b>念書模式誕生</b><span>番茄鐘＋正字念書紀錄＋休息抽卡複習，從白色大理石風一路改成現在的黑白編輯風。</span></li><li><b>錶盤與鉻金屬雕塑</b><span>60 格刻度跟著時間變暗，液態金屬雕塑在旁邊旋轉。</span></li><li><b>CollaNote 與 Spotify</b><span>重點可以從 CollaNote 匯入成複習卡；Claude 版能顯示 Spotify 正在播放的歌。</span></li><li><b>正式上線</b><span>放上 GitHub Pages，任何人都能用。</span></li></ul></div></section>
+      <section class="cl-rel latest"><div class="cl-rel-head"><h3 class="cl-rel-ver">Demo <em>0.3</em></h3><span class="cl-badge">LATEST</span><div class="cl-meta"><span class="cl-code">代號　讀書助理</span><span class="lbl">AI Tutor · 2026.12.14</span></div></div><div class="cl-group"><div class="cl-kind"><i></i>NEW</div><ul class="cl-items"><li><b>AI 出題</b><span>寫下這輪念了什麼，Gemini 會出 3～5 題問答題和選擇題，勾選後加入複習卡。番茄結束的卡片也能直接按 <code>AI 出題</code>。</span></li><li><b>選擇題卡片</b><span>直接點選項，馬上知道對錯和解析。</span></li><li><b>答對答錯紀錄</b><span>每張卡記錄答對、答錯次數，答錯越多的越常被抽到。</span></li><li><b>AI 本週摘要</b><span>統整過去 7 天的番茄和弱點，給你下週建議；時數由網站計算，AI 只負責分析。</span></li><li><b>開始前暖身</b><span>按開始專注時先抽 1～2 張卡回想上次的重點，答完才開始計時，可以跳過或關掉。</span></li><li><b>AI 設定</b><span>貼上免費的 Gemini API key 就能用，金鑰只存在自己的瀏覽器。</span></li></ul></div></section><section class="cl-rel"><div class="cl-rel-head"><h3 class="cl-rel-ver">Demo <em>0.2</em></h3><div class="cl-meta"><span class="cl-code">代號　黑膠</span><span class="lbl">Vinyl · 2026.10.31</span></div></div><div class="cl-group"><div class="cl-kind"><i></i>NEW</div><ul class="cl-items"><li><b>Lo-fi Hip Hop 電台</b><span>音樂區內建即時生成的 lo-fi hip hop：Rhodes 爵士和弦、boom-bap 鼓組、側鏈律動，不用網路也不用帳號。<code>NEW VIBE</code> 換和弦進行，可選黑膠沙沙聲、專注時自動播。</span></li><li><b>Spotify 歌單</b><span>電台下方放上精選 lo-fi 歌單，網站版可以直接在頁面上播放。</span></li><li><b>六種主題顏色</b><span>導覽列的小圓點切換 <code>MIDNIGHT</code> <code>OCEAN</code> <code>EMBER</code> <code>FOREST</code> <code>PLUM</code> <code>DAWN</code>，背景有慢慢飄動的光暈。</span></li><li><b>提示音</b><span>開始、暫停、最後 3 秒、專注結束、休息結束各有不同的鈴聲，<code>SFX</code> 可以關掉。</span></li><li><b>時間到卡片</b><span>結束時跳出 Time’s up 卡片，偷偷塞一句心靈雞湯。切到別的分頁時標題會閃爍，Android 會震動。</span></li><li><b>各區操作說明</b><span>每一區標題旁的 <code>?</code> 打開那一區的說明卡。</span></li><li><b>介面導覽</b><span>聚光燈一站一站介紹整個頁面，從說明卡或教學最後一頁進入。</span></li><li><b>本週長條圖</b><span>今日紀錄下方顯示過去 7 天的專注分鐘。</span></li><li><b>計時不怕重新整理</b><span>倒數到一半關掉或重新整理，回來會接著倒數；離開時剛好結束的番茄也會照樣記錄。</span></li><li><b>快捷鍵</b><span><code>SPACE</code> 開始／暫停、<code>R</code> 重設、<code>N</code> 跳過、<code>L</code> 開關電台。</span></li></ul></div><div class="cl-group"><div class="cl-kind imp"><i></i>IMPROVED</div><ul class="cl-items"><li><b>螢幕保持亮著</b><span>計時中會請瀏覽器不要讓螢幕變暗，用手機念書更方便。</span></li><li><b>換形狀按鈕</b><span>移到錶盤右上角，不再被雨天按鈕擋住。</span></li></ul></div><div class="cl-group"><div class="cl-kind fix"><i></i>FIXED</div><ul class="cl-items"><li><b>iPad 背景變白</b><span>Safari 對透明畫布的處理不同，改用相容的方式。</span></li><li><b>iPhone／iPad 沒有鈴聲</b><span>第一次點頁面就解鎖聲音。</span></li><li><b>手機上按不到教學按鈕</b><span>教學和更新視窗內容改成可以捲動，按鈕固定在底部。</span></li><li><b>SKIP 圖示變成 emoji</b><span>在 iPad 上改回白色三角形。</span></li></ul></div></section><section class="cl-rel"><div class="cl-rel-head"><h3 class="cl-rel-ver">Demo <em>0.1</em></h3><div class="cl-meta"><span class="cl-code">代號　雨夜</span><span class="lbl">Rainfall · 2026.10.31</span></div></div><div class="cl-group"><div class="cl-kind"><i></i>NEW</div><ul class="cl-items"><li><b>雨天模式</b><span>右下角一鍵切換，3・2・1 倒數動畫後進入雨夜窗景。按 <code>ESC</code> 離開。</span></li><li><b>雨聲白噪音</b><span>即時合成的雨聲，可以開關、調音量。</span></li><li><b>五種旋轉雕塑</b><span><code>KNOT</code> <code>TWIST</code> <code>GYRO</code> <code>MERCURY</code> <code>JACK</code>，形狀會融化變成下一個。</span></li><li><b>黑膠唱片音樂背景</b><span>音樂區換上銀色黑膠和彩虹光。</span></li><li><b>新手教學</b><span>6 頁動畫介紹番茄鐘五大步驟與五大心法。</span></li><li><b>休息教練</b><span>計時器下方的提示卡跟著狀態提醒該做什麼。</span></li></ul></div><div class="cl-group"><div class="cl-kind imp"><i></i>IMPROVED</div><ul class="cl-items"><li><b>時間設定即時套用</b><span>F／S／L 邊打邊生效。</span></li><li><b>手機版雨天按鈕</b><span>縮成圓形圖示。</span></li></ul></div><div class="cl-group"><div class="cl-kind fix"><i></i>FIXED</div><ul class="cl-items"><li><b>S／L 點不到</b><span>雨聲面板不再疊在時間設定上。</span></li></ul></div></section><section class="cl-rel origin"><div class="cl-rel-head"><h3 class="cl-rel-ver">Origin</h3><div class="cl-meta"><span class="cl-code">起點</span><span class="lbl">Study. · 2026.10.30</span></div></div><div class="cl-group"><div class="cl-kind"><i></i>FIRST</div><ul class="cl-items"><li><b>念書模式誕生</b><span>番茄鐘＋正字念書紀錄＋休息抽卡複習，從白色大理石風一路改成現在的黑白編輯風。</span></li><li><b>錶盤與鉻金屬雕塑</b><span>60 格刻度跟著時間變暗，液態金屬雕塑在旁邊旋轉。</span></li><li><b>CollaNote 與 Spotify</b><span>重點可以從 CollaNote 匯入成複習卡；Claude 版能顯示 Spotify 正在播放的歌。</span></li><li><b>正式上線</b><span>放上 GitHub Pages，任何人都能用。</span></li></ul></div></section>
     </div>
   </div>
 </div>
@@ -660,12 +722,27 @@ body.rain nav{background:rgb(8 10 13/.55)}
     </div>
   </div>
 </div>
+<div class="done warm" id="warm" hidden role="dialog" aria-modal="true" aria-labelledby="warm-lbl">
+  <span class="lbl" id="warm-lbl"></span>
+  <p class="done-title" style="font-size:clamp(36px,6vw,48px)">Warm <em>up.</em></p>
+  <p class="done-sub">開始前先回想上次念的重點，答完再開始計時。</p>
+  <p class="wq" id="warm-q"></p>
+  <div class="opts" id="warm-opts" hidden></div>
+  <p class="wa" id="warm-a" hidden></p>
+  <div class="row" id="warm-grade" hidden><span class="stat" style="margin-right:auto">這張你記得嗎？</span><button class="btn small" id="w-ok">記得</button><button class="btn small" id="w-miss">忘了</button></div>
+  <div class="row">
+    <label class="skipnote"><input type="checkbox" id="warm-off">以後不要跳出</label>
+    <button class="btn small ghost" id="warm-skip">跳過</button>
+    <button class="btn small" id="warm-flip">看答案</button>
+    <button class="btn small" id="warm-go" hidden>開始專注</button>
+  </div>
+</div>
 <div class="done" id="done" hidden role="status" aria-live="polite">
   <span class="lbl" id="done-lbl"></span>
   <p class="done-title" id="done-title"></p>
   <p class="done-sub" id="done-sub"></p>
   <blockquote class="done-quote" id="done-quote"></blockquote>
-  <button class="btn small" id="done-ok">好</button>
+  <div class="row" style="justify-content:flex-end"><button class="btn small" id="done-ai" hidden>AI 出題</button><button class="btn small" id="done-ok">好</button></div>
 </div>
 <div class="skin-pop" id="skin-pop" hidden role="dialog" aria-label="主題顏色"></div>
 <div class="help-pop" id="help-pop" hidden role="dialog" aria-labelledby="help-title"></div>
@@ -1337,8 +1414,12 @@ void main(){
       ['Spotify 歌單','電台下方是精選 lo-fi 歌單，登入 Spotify 可直接在頁面播放。'],
       ['雨聲','想聽白噪音，用右下角的雨天模式。']]},
     review:{t:'Review 複習卡',items:[
-      ['休息抽卡','每次休息會自動抽一張卡，回想剛剛念的重點。'],
-      ['操作','看答案、換一張、刪除這張。'],
+      ['休息抽卡','每次休息會自動抽一張卡，回想剛剛念的重點；答錯越多次的卡越常被抽到。'],
+      ['操作','選擇題直接點選項；問答題按看答案後選「記得／忘了」，網站會記錄答對答錯。'],
+      ['AI CARDS','寫下這輪念了什麼，AI 會出 3～5 題問答題和選擇題，勾選後加入。番茄結束的卡片上也有「AI 出題」。'],
+      ['AI SUMMARY','統整過去 7 天的番茄和答錯的卡，AI 給你摘要和下週建議。'],
+      ['WARM-UP','按開始專注時，先抽 1～2 張卡回想上次的重點，答完才開始計時；可以跳過，或在 AI SETUP 關掉。'],
+      ['AI SETUP','第一次用要貼上免費的 Gemini API key，只存在這台裝置。'],
       ['IMPORT','從 CollaNote 複製重點貼上，一行一張卡，例如「指標｜存位址的變數」。'],
       ['NEW CARD','自己手動新增一張。'],
       ['EXPORT','把所有卡片整理成文字，貼回 CollaNote 備份。'],
@@ -1596,6 +1677,7 @@ void main(){
       ? (state.cycle===0 ? '完成 4 個番茄了，大休息已經開始。' : '休息 '+state.settings.short+' 分鐘，休息已經自動開始。')
       : '準備好了就按開始，進入下一個番茄。';
     $('done-quote').textContent = quote();
+    $('done-ai').hidden = kind!=='focusEnd';
     el.hidden=false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(doneT); doneT=setTimeout(hideDone, 14000);
     try{ navigator.vibrate && navigator.vibrate([220,120,220]); }catch(e){}
@@ -1641,19 +1723,50 @@ void main(){
   }
 
   /* cards */
+  function pickIdx(){
+    // cards you missed more often come up more often
+    const cs=state.cards, w=cs.map(c=>1+2*Math.max(0,(c.miss||0)-(c.ok||0)/2));
+    let r=Math.random()*w.reduce((a,b)=>a+b,0), i=0;
+    for(;i<cs.length-1;i++){ r-=w[i]; if(r<=0) break; }
+    if(cs.length>1 && i===cardIdx) i=(i+1)%cs.length;
+    return i;
+  }
+  function cardStat(c){ const ok=c.ok||0, miss=c.miss||0; $('card-stat').textContent = ok+miss ? '答對 '+ok+' · 答錯 '+miss : ''; }
+  function grade(right){
+    const c=state.cards[cardIdx]; if(!c) return;
+    if(right) c.ok=(c.ok||0)+1; else c.miss=(c.miss||0)+1;
+    c.last=Date.now(); save(); cardStat(c); $('card-grade').hidden=true;
+  }
   function showCard(random){
     const cs=state.cards; $('card-count').textContent = pad(cs.length)+' CARDS';
     renderExport();
-    if(!cs.length){ $('card').hidden=true; $('review-hint').textContent='還沒有卡片，從 CollaNote 匯入或新增一張'; return; }
-    $('review-hint').textContent = mode==='focus' ? '休息時會自動抽一張卡片考你' : 'BREAK TIME — 考考自己';
-    if(random || cardIdx<0 || cardIdx>=cs.length){
-      let i=Math.floor(Math.random()*cs.length); if(cs.length>1 && i===cardIdx) i=(i+1)%cs.length; cardIdx=i;
-    }
+    if(!cs.length){ $('card').hidden=true; $('review-hint').textContent='還沒有卡片，用 AI 出題、從 CollaNote 匯入或新增一張'; return; }
+    $('review-hint').textContent = mode==='focus' ? '休息時會自動抽一張卡片考你，答錯越多次的越常出現' : 'BREAK TIME — 考考自己';
+    if(random || cardIdx<0 || cardIdx>=cs.length) cardIdx=pickIdx();
     const c=cs[cardIdx]; $('card').hidden=false;
     $('card-q').textContent=c.q;
     if(c.ex){ const s=document.createElement('span'); s.className='ex'; s.textContent='EXAMPLE'; $('card-q').appendChild(s); }
-    $('card-a').textContent = c.a || '（自己回想看看，再對照筆記）';
-    $('card-a').hidden=true; $('flip').textContent='看答案';
+    if(c.ai){ const s=document.createElement('span'); s.className='ai-tag'; s.textContent='AI'; $('card-q').appendChild(s); }
+    const box=$('card-opts'); box.innerHTML=''; $('card-grade').hidden=true;
+    if(c.type==='mc' && Array.isArray(c.opts)){
+      box.hidden=false; $('flip').hidden=true;
+      c.opts.forEach((o,k)=>{
+        const b=document.createElement('button'); b.className='opt'; b.textContent=String.fromCharCode(65+k)+'. '+o;
+        b.onclick=()=>{
+          [...box.children].forEach((x,j)=>{ x.disabled=true; if(j===c.ans) x.classList.add('right'); });
+          if(k!==c.ans) b.classList.add('wrong');
+          $('card-a').textContent=(k===c.ans?'答對了！':'答錯了，正確答案是 '+String.fromCharCode(65+c.ans)+'。')+(c.exp?'\n'+c.exp:'');
+          $('card-a').hidden=false; grade(k===c.ans);
+        };
+        box.appendChild(b);
+      });
+      $('card-a').hidden=true;
+    } else {
+      box.hidden=true; $('flip').hidden=false;
+      $('card-a').textContent = (c.a || '（自己回想看看，再對照筆記）') + (c.exp ? '\n'+c.exp : '');
+      $('card-a').hidden=true; $('flip').textContent='看答案';
+    }
+    cardStat(c);
   }
   function parseNotes(text){
     const out=[]; const lines=text.split(/\r?\n/).map(l=>l.replace(/^\s*(?:[-*•·●○▪︎◦]|\d+[.)、]|[（(]?\d+[)）])\s*/,'').trim()).filter(Boolean);
@@ -1670,10 +1783,59 @@ void main(){
     }
     return out.map(c=>({q:c.q.slice(0,200),a:c.a.slice(0,800)}));
   }
-  function renderExport(){ $('export-text').value = state.cards.map(c=>c.a?c.q+' ｜ '+c.a.replace(/\n/g,' '):c.q).join('\n'); }
+  function renderExport(){ $('export-text').value = state.cards.map(c=>{ const a=c.type==='mc'&&c.opts?c.opts[c.ans]:c.a; return a?c.q+' ｜ '+String(a).replace(/\n/g,' '):c.q; }).join('\n'); }
 
   /* events */
-  function toggle(){ audio(); if(running){ sfx('pause'); pause(); window.StudyLofi&&StudyLofi.autoStop(); } else { sfx('start'); start(); hideDone(); if(mode==='focus') window.StudyLofi&&StudyLofi.autoPlay(); } }
+  /* warm-up: review 1-2 cards before a fresh focus session */
+  let warmList=[], warmI=0, warmOn=false;
+  function warmCards(){ return state.cards.filter(c=>!c.ex); }
+  function openWarm(){
+    const cs=warmCards(); if(!cs.length) return false;
+    // weighted pick of up to 2 different cards: more misses, more likely
+    const pool=cs.map(c=>state.cards.indexOf(c)), picks=[];
+    const wt=i=>{ const c=state.cards[i]; return 1+2*Math.max(0,(c.miss||0)-(c.ok||0)/2); };
+    for(let n=Math.min(2,pool.length); picks.length<n;){
+      const left=pool.filter(i=>!picks.includes(i)); let r=Math.random()*left.reduce((a,i)=>a+wt(i),0), k=0;
+      for(;k<left.length-1;k++){ r-=wt(left[k]); if(r<=0) break; }
+      picks.push(left[k]);
+    }
+    warmList=picks; warmI=0; warmOn=true; $('warm-off').checked=false;
+    const el=$('warm'); el.hidden=false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    showWarm(); return true;
+  }
+  function showWarm(){
+    const c=state.cards[warmList[warmI]], last=warmI===warmList.length-1;
+    $('warm-lbl').textContent='WARM-UP '+(warmI+1)+' / '+warmList.length+(c.sub?' · '+c.sub:'');
+    $('warm-q').textContent=c.q; $('warm-a').hidden=true; $('warm-grade').hidden=true;
+    $('warm-go').hidden=true; $('warm-go').textContent=last?'開始專注':'下一張';
+    const box=$('warm-opts'); box.innerHTML='';
+    if(c.type==='mc' && Array.isArray(c.opts)){
+      box.hidden=false; $('warm-flip').hidden=true;
+      c.opts.forEach((o,k)=>{ const b=document.createElement('button'); b.className='opt'; b.textContent=String.fromCharCode(65+k)+'. '+o;
+        b.onclick=()=>{ [...box.children].forEach((x,j)=>{ x.disabled=true; if(j===c.ans) x.classList.add('right'); }); if(k!==c.ans) b.classList.add('wrong');
+          $('warm-a').textContent=(k===c.ans?'答對了！':'答錯了，正確答案是 '+String.fromCharCode(65+c.ans)+'。')+(c.exp?'\n'+c.exp:''); $('warm-a').hidden=false;
+          rec(c,k===c.ans); $('warm-go').hidden=false; };
+        box.appendChild(b); });
+    } else {
+      box.hidden=true; $('warm-flip').hidden=false;
+      $('warm-a').textContent=(c.a||'（自己回想看看，再對照筆記）')+(c.exp?'\n'+c.exp:'');
+    }
+  }
+  function rec(c,right){ if(right) c.ok=(c.ok||0)+1; else c.miss=(c.miss||0)+1; c.last=Date.now(); save(); }
+  function closeWarm(go){
+    if($('warm-off').checked){ state.settings.warmup=false; save(); $('warm-set').checked=false; toast('之後不會再跳出暖身，可在 AI SETUP 打開'); }
+    warmOn=false; const el=$('warm'); el.classList.remove('show'); setTimeout(()=>{ el.hidden=true; },300);
+    showCard(false);
+    if(go){ sfx('start'); start(); hideDone(); window.StudyLofi&&StudyLofi.autoPlay(); }
+  }
+  $('warm-flip').onclick=()=>{ $('warm-a').hidden=false; $('warm-flip').hidden=true; $('warm-grade').hidden=false; };
+  $('w-ok').onclick=()=>{ rec(state.cards[warmList[warmI]],true); $('warm-grade').hidden=true; $('warm-go').hidden=false; };
+  $('w-miss').onclick=()=>{ rec(state.cards[warmList[warmI]],false); $('warm-grade').hidden=true; $('warm-go').hidden=false; };
+  $('warm-go').onclick=()=>{ if(warmI<warmList.length-1){ warmI++; showWarm(); } else closeWarm(true); };
+  $('warm-skip').onclick=()=>closeWarm(true);
+  document.addEventListener('keydown',e=>{ if(warmOn){ if(e.key==='Escape') closeWarm(false); e.stopPropagation(); } },true);
+
+  function toggle(){ audio(); if(!running && mode==='focus' && left===total && state.settings.warmup!==false && !warmOn && openWarm()) return; if(running){ sfx('pause'); pause(); window.StudyLofi&&StudyLofi.autoStop(); } else { sfx('start'); start(); hideDone(); if(mode==='focus') window.StudyLofi&&StudyLofi.autoPlay(); } }
   $('start').onclick=toggle;
   $('reset').onclick=()=>setMode(mode,false);
   $('skip').onclick=()=>setMode(mode==='focus'?'short':'focus',false);
@@ -1702,7 +1864,9 @@ void main(){
   $('done-ok').onclick=hideDone;
   $('subject').value=state.subject||'';
   $('subject').oninput=e=>{ state.subject=e.target.value; save(); };
-  $('flip').onclick=()=>{ const a=$('card-a'); a.hidden=!a.hidden; $('flip').textContent=a.hidden?'看答案':'蓋起來'; };
+  $('flip').onclick=()=>{ const a=$('card-a'); a.hidden=!a.hidden; $('flip').textContent=a.hidden?'看答案':'蓋起來'; $('card-grade').hidden=a.hidden; };
+  $('g-ok').onclick=()=>grade(true);
+  $('g-miss').onclick=()=>grade(false);
   $('next').onclick=()=>showCard(true);
   $('del').onclick=()=>{ state.cards.splice(cardIdx,1); cardIdx=-1; save(); showCard(true); };
   $('add').onclick=()=>{
@@ -1753,6 +1917,199 @@ void main(){
       else { left=0; setHead(); finish(true); setTimeout(()=>toast(mode==='focus'?'上一輪在你離開時結束了':'上次的番茄已記錄，準備休息'),50); }
     } else left=Math.min(total, tm.left!=null ? tm.left : total);
   })();
+
+  /* ---------- AI (Google Gemini) ---------- */
+  const AIKEY='study-mode-ai';
+  let ai={key:'',model:'gemini-flash-latest'};
+  try{ Object.assign(ai, JSON.parse(localStorage.getItem(AIKEY))||{}); }catch(e){}
+  $('ai-key').value=ai.key; $('ai-model').value=ai.model;
+  const saveAI=()=>{ try{ localStorage.setItem(AIKEY, JSON.stringify(ai)); }catch(e){} };
+  async function gemini(prompt, temp){
+    if(!ai.key){ $('ai-set-box').open=true; throw new Error('還沒設定 API key，請先在下方「AI Setup」貼上金鑰'); }
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(ai.model||'gemini-flash-latest')+':generateContent';
+    let res;
+    try{
+      res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':ai.key},
+        body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:temp??.4,responseMimeType:'application/json'}})});
+    }catch(e){ throw new Error('連不上 Gemini，請檢查網路'); }
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok){
+      const m=(data.error&&data.error.message)||('HTTP '+res.status);
+      if(res.status===400 && /API key/i.test(m)) throw new Error('API key 無效，請重新確認');
+      if(res.status===429) throw new Error('免費額度用完或請求太頻繁，等一下再試');
+      if(res.status===404) throw new Error('找不到模型「'+ai.model+'」，請在設定改模型名稱');
+      throw new Error(m);
+    }
+    const text=((data.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+    if(!text) throw new Error('AI 沒有回傳內容（可能被安全機制擋下），換個寫法再試一次');
+    return text;
+  }
+  function parseJSON(text){
+    const t=text.replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();
+    const a=t.indexOf('{'), b=t.lastIndexOf('}');
+    return JSON.parse(a>=0&&b>a ? t.slice(a,b+1) : t);
+  }
+  async function askJSON(prompt, temp){
+    try{ return parseJSON(await gemini(prompt,temp)); }
+    catch(e){ if(!(e instanceof SyntaxError)) throw e; }
+    // the format was broken: ask once more
+    try{ return parseJSON(await gemini(prompt+'\n\n（上一次的輸出不是合法 JSON，這次請只輸出 JSON。）',temp)); }
+    catch(e){ if(e instanceof SyntaxError) throw new Error('AI 回傳的格式不對，請再按一次'); throw e; }
+  }
+  const CARD_PROMPT=(sub,notes)=>`你是一位大學讀書助理，負責把學生念書的內容整理成複習卡。
+
+【科目】
+${sub||'未指定'}
+
+【學習內容】
+${notes}
+
+【任務】
+根據上面的學習內容，產生 3～5 張複習卡，幫助學生在下次念書前回想重點。
+
+【規則】
+1. 題目只能根據學習內容出，不可以加入內容沒提到的知識；內容太少就少出幾題。
+2. 題型混合：問答題（qa）與選擇題（mc），至少各一題。
+3. 選擇題要有 4 個選項，只有 1 個正確答案，錯誤選項要合理、不能一看就知道是錯的。
+4. 正確答案的位置要隨機分布，不要每題都是同一個位置。
+5. 每題附上一句簡短解析，題目不超過 60 字，答案不超過 120 字。
+6. 使用繁體中文。
+7. 只輸出 JSON，不要有任何其他文字或 markdown 符號。
+
+【輸出格式】
+{"subject":"科目名稱","cards":[{"type":"qa","question":"題目","answer":"答案","explanation":"解析"},{"type":"mc","question":"題目","options":["選項一","選項二","選項三","選項四"],"answer":0,"explanation":"解析"}]}`;
+  function cleanCards(j){
+    const out=[]; (j&&Array.isArray(j.cards)?j.cards:[]).forEach(c=>{
+      const q=String(c.question||'').trim(); if(!q) return;
+      if(c.type==='mc'){
+        const o=Array.isArray(c.options)?c.options.map(x=>String(x).trim()).filter(Boolean):[];
+        const a=Number(c.answer);
+        if(o.length<2 || !(a>=0 && a<o.length)) return;
+        out.push({type:'mc',q:q.slice(0,200),opts:o.slice(0,6).map(x=>x.slice(0,120)),ans:a,exp:String(c.explanation||'').slice(0,300),ai:true});
+      } else {
+        const a=String(c.answer||'').trim(); if(!a) return;
+        out.push({type:'qa',q:q.slice(0,200),a:a.slice(0,800),exp:String(c.explanation||'').slice(0,300),ai:true});
+      }
+    });
+    return out;
+  }
+  let pending=[];
+  function renderPending(){
+    const ul=$('ai-preview'); ul.innerHTML=''; ul.hidden=!pending.length; $('ai-add-row').hidden=!pending.length;
+    pending.forEach((c,i)=>{
+      const li=document.createElement('li'); const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=true; cb.dataset.i=i;
+      const d=document.createElement('div'); const k=document.createElement('span'); k.className='k'; k.textContent=c.type==='mc'?'選擇題':'問答題';
+      const q=document.createElement('div'); q.textContent=c.q;
+      const a=document.createElement('div'); a.style.color='var(--dim)';
+      a.textContent = c.type==='mc' ? c.opts.map((o,j)=>(j===c.ans?'✓ ':'　')+String.fromCharCode(65+j)+'. '+o).join('　') : '答：'+c.a;
+      d.append(k,q,a); li.append(cb,d); ul.appendChild(li);
+    });
+  }
+  async function genCards(){
+    const notes=$('ai-notes').value.trim(), sub=$('ai-sub').value.trim()||$('subject').value.trim();
+    const st=$('ai-status'); st.classList.remove('ai-err');
+    if(notes.length<8){ st.textContent='先寫下這輪念了什麼（至少一兩句）'; st.classList.add('ai-err'); $('ai-notes').focus(); return; }
+    $('ai-gen').disabled=true; $('ai-redo').disabled=true; st.textContent='AI 出題中…';
+    try{
+      const j=await askJSON(CARD_PROMPT(sub,notes),.5);
+      pending=cleanCards(j).map(c=>Object.assign(c,{sub:j.subject||sub||''}));
+      if(!pending.length) throw new Error('沒有產生可用的題目，內容寫具體一點再試試');
+      st.textContent='產生 '+pending.length+' 題，取消勾選不要的再加入';
+      renderPending();
+      // keep what was studied with today's latest session, for the weekly summary
+      const list=day(); if(list.length && !list[list.length-1].note){ list[list.length-1].note=notes.slice(0,600); save(); }
+    }catch(e){ st.textContent=e.message; st.classList.add('ai-err'); }
+    finally{ $('ai-gen').disabled=false; $('ai-redo').disabled=false; }
+  }
+  $('ai-gen').onclick=genCards;
+  $('ai-redo').onclick=genCards;
+  $('ai-add').onclick=()=>{
+    const pick=[...$('ai-preview').querySelectorAll('input')].filter(x=>x.checked).map(x=>pending[+x.dataset.i]);
+    if(!pick.length){ $('ai-status').textContent='至少勾一張'; return; }
+    state.cards=state.cards.filter(c=>!c.ex).concat(pick); save();
+    pending=[]; renderPending(); $('ai-notes').value='';
+    $('ai-status').textContent='已加入 '+pick.length+' 張，休息時會抽出來考你';
+    cardIdx=state.cards.length-pick.length; showCard(false);
+  };
+  $('done-ai').onclick=()=>{
+    hideDone(); $('ai-box').open=true;
+    if(!$('ai-sub').value) $('ai-sub').value=$('subject').value.trim();
+    document.getElementById('review').scrollIntoView({behavior:'smooth'}); setTimeout(()=>$('ai-notes').focus({preventScroll:true}),500);
+  };
+  $('subject').addEventListener('input',()=>{ $('ai-sub').placeholder=$('subject').value.trim()||'科目（會自動帶入上方的科目）'; });
+
+  /* weekly summary */
+  function weekData(){
+    const now=new Date(), rows=[], bySub={}; let total=0, count=0;
+    for(let k=6;k>=0;k--){
+      const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-k);
+      const arr=state.days[d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()]||[];
+      arr.forEach(r=>{ total+=r.min; count++; bySub[r.sub]=(bySub[r.sub]||0)+r.min;
+        rows.push((d.getMonth()+1)+'/'+d.getDate()+' '+r.t+'｜'+r.sub+'｜'+r.min+' 分鐘'+(r.note?'｜念了：'+r.note.replace(/\s+/g,' ').slice(0,200):'')); });
+    }
+    const graded=state.cards.filter(c=>(c.ok||0)+(c.miss||0)>0);
+    const weak=graded.filter(c=>(c.miss||0)>0).sort((a,b)=>(b.miss-(b.ok||0))-(a.miss-(a.ok||0))).slice(0,6)
+      .map(c=>'「'+c.q+'」答對 '+(c.ok||0)+' 次、答錯 '+c.miss+' 次');
+    const ok=graded.reduce((a,c)=>a+(c.ok||0),0), miss=graded.reduce((a,c)=>a+(c.miss||0),0);
+    return {rows,bySub,total,count,weak,ok,miss};
+  }
+  const SUM_PROMPT=w=>`你是一位溫暖但直接的大學讀書教練。以下是學生過去 7 天用番茄鐘念書的紀錄（數字已經由程式算好，請直接使用，不要自己重算或編造）。
+
+【總計】${w.count} 個番茄，共 ${w.total} 分鐘
+【各科分鐘】${Object.entries(w.bySub).map(([k,v])=>k+' '+v+' 分鐘').join('、')||'無'}
+【每次紀錄】
+${w.rows.join('\n')||'無'}
+【複習卡】共答對 ${w.ok} 次、答錯 ${w.miss} 次
+【答錯較多的卡】
+${w.weak.join('\n')||'無'}
+
+【任務】
+寫一份本週學習摘要。只能根據上面的資料，資料沒有的不要猜。
+
+【規則】
+1. headline：一句話總結本週（20 字內）。
+2. highlights：2～3 點本週做得好的地方，要提到具體科目或數字。
+3. weak：1～3 點還不熟、需要加強的地方，優先根據答錯的卡；沒有資料就寫「複習卡作答次數還太少，先多做幾次抽卡」。
+4. plan：下週 3 點具體可執行的建議（例如哪一科排幾個番茄、先複習哪張卡）。
+5. 使用繁體中文，語氣像學長姐，不要說教。
+6. 只輸出 JSON，不要有任何其他文字。
+
+【輸出格式】
+{"headline":"…","highlights":["…"],"weak":["…"],"plan":["…"]}`;
+  $('ai-sum').onclick=async()=>{
+    const st=$('ai-sum-status'), out=$('ai-sum-out'); st.classList.remove('ai-err');
+    const w=weekData();
+    if(!w.count){ st.textContent='這 7 天還沒有完成的番茄，先念一輪再來'; st.classList.add('ai-err'); return; }
+    $('ai-sum').disabled=true; st.textContent='AI 整理中…';
+    try{
+      const j=await askJSON(SUM_PROMPT(w),.6);
+      const L=a=>Array.isArray(a)?a.map(String).filter(Boolean):[];
+      out.innerHTML='';
+      const h=document.createElement('p'); h.className='head'; h.textContent=String(j.headline||'本週學習摘要'); out.appendChild(h);
+      const tb=document.createElement('table');
+      Object.entries(w.bySub).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{ const tr=tb.insertRow(); tr.insertCell().textContent=k; tr.insertCell().textContent=v+' 分鐘'; });
+      const tr=tb.insertRow(); tr.insertCell().textContent='合計 '+w.count+' 個番茄'; tr.insertCell().textContent=w.total+' 分鐘';
+      const h0=document.createElement('h4'); h0.textContent='TIME · 時數（網站計算）'; out.append(h0,tb);
+      [['HIGHLIGHTS · 做得好',L(j.highlights)],['WEAK SPOTS · 要加強',L(j.weak)],['NEXT WEEK · 下週建議',L(j.plan)]].forEach(([t,a])=>{
+        if(!a.length) return; const hh=document.createElement('h4'); hh.textContent=t; const ul=document.createElement('ul');
+        a.forEach(x=>{ const li=document.createElement('li'); li.textContent=x; ul.appendChild(li); }); out.append(hh,ul);
+      });
+      out.hidden=false; st.textContent='';
+    }catch(e){ st.textContent=e.message; st.classList.add('ai-err'); }
+    finally{ $('ai-sum').disabled=false; }
+  };
+
+  /* setup */
+  $('ai-save').onclick=()=>{ ai.key=$('ai-key').value.trim(); ai.model=$('ai-model').value.trim()||'gemini-flash-latest'; saveAI(); $('ai-set-status').classList.remove('ai-err'); $('ai-set-status').textContent=ai.key?'已儲存在這台裝置':'已清除金鑰'; };
+  $('ai-test').onclick=async()=>{
+    $('ai-save').onclick(); const st=$('ai-set-status'); st.textContent='測試中…';
+    try{ const j=await askJSON('只輸出這個 JSON：{"ok":true}',0); st.textContent=j&&j.ok?'連線成功，模型：'+ai.model:'有回應，但格式怪怪的'; }
+    catch(e){ st.textContent=e.message; st.classList.add('ai-err'); }
+  };
+  if(!ai.key) $('ai-set-box').open=true;
+  $('warm-set').checked=state.settings.warmup!==false;
+  $('warm-set').onchange=()=>{ state.settings.warmup=$('warm-set').checked; save(); toast($('warm-set').checked?'開始前抽卡暖身：開':'開始前抽卡暖身：關'); };
+
   setHead(); renderLog(); showCard(true); draw();
 
   document.querySelectorAll('.chips .chip').forEach(c=>c.addEventListener('click',()=>{
