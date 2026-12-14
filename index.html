@@ -192,7 +192,8 @@ textarea::placeholder,.drawer input::placeholder{color:var(--faint)}
 .stat{font-family:var(--label);font-size:11px;letter-spacing:.14em;color:var(--faint)}
 .ai-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
 .ai-list li{border:1px solid var(--line);padding:10px 12px;font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:flex-start}
-.ai-list li input{margin-top:5px;accent-color:var(--chip)}
+.ai-list li input{width:auto;flex:none;margin-top:5px;padding:0;accent-color:var(--chip)}
+.ai-list li>div{flex:1;min-width:0}
 .ai-list .k{font-family:var(--label);font-size:10px;letter-spacing:.14em;color:var(--faint);display:block}
 .ai-sum{border:1px solid var(--line);padding:14px;font-size:14px;line-height:1.8}
 .ai-sum h4{margin:12px 0 4px;font-family:var(--label);font-weight:500;font-size:12px;letter-spacing:.18em;color:var(--dim)}
@@ -662,7 +663,7 @@ body.rain nav{background:rgb(8 10 13/.55)}
           <div class="drawer">
             <p class="fmt">使用 Google Gemini。到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--fg)">Google AI Studio</a> 免費申請 API key 貼到下面。金鑰只存在這台裝置的瀏覽器，不會上傳到網站或 GitHub。</p>
             <input id="ai-key" type="password" placeholder="貼上 Gemini API key" autocomplete="off">
-            <input id="ai-model" placeholder="模型名稱" value="gemini-flash-latest">
+            <input id="ai-model" placeholder="模型名稱" value="gemini-3.5-flash-lite">
             <label class="fmt" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="warm-set" style="width:auto">開始專注前先抽卡暖身（Warm-up）</label>
             <div class="row"><button class="btn small" id="ai-save">儲存</button><button class="btn small ghost" id="ai-test">測試連線</button><span class="toast" id="ai-set-status"></span></div>
           </div>
@@ -1920,35 +1921,43 @@ void main(){
 
   /* ---------- AI (Google Gemini) ---------- */
   const AIKEY='study-mode-ai';
-  let ai={key:'',model:'gemini-flash-latest'};
+  let ai={key:'',model:'gemini-3.5-flash-lite'};
   try{ Object.assign(ai, JSON.parse(localStorage.getItem(AIKEY))||{}); }catch(e){}
   $('ai-key').value=ai.key; $('ai-model').value=ai.model;
   const saveAI=()=>{ try{ localStorage.setItem(AIKEY, JSON.stringify(ai)); }catch(e){} };
-  let onWait=null;
+  let onWait=null, lastModel='';
+  // free-tier Flash models are often overloaded: fall back to the lighter Lite models
+  const FALLBACK=['gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
   async function gemini(prompt, temp){
     if(!ai.key){ $('ai-set-box').open=true; throw new Error('還沒設定 API key，請先在下方「AI Setup」貼上金鑰'); }
-    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(ai.model||'gemini-flash-latest')+':generateContent';
+    const first=ai.model||'gemini-3.5-flash-lite';
+    const models=[first, ...FALLBACK.filter(m=>m!==first)];
     const body=JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:temp??.4,responseMimeType:'application/json'}});
-    let res, data;
-    // the model is sometimes overloaded (503/500): wait and retry twice
-    for(let attempt=0; ; attempt++){
-      try{ res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':ai.key},body}); }
-      catch(e){ throw new Error('連不上 Gemini，請檢查網路'); }
-      data=await res.json().catch(()=>({}));
-      if((res.status===503||res.status===500) && attempt<2){
-        if(onWait) onWait(attempt+1);
-        await new Promise(r=>setTimeout(r,(attempt+1)*2500)); continue;
+    let res, data, used=first;
+    tryModels: for(let mi=0; mi<models.length; mi++){
+      used=models[mi];
+      const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(used)+':generateContent';
+      for(let attempt=0; ; attempt++){
+        try{ res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':ai.key},body}); }
+        catch(e){ throw new Error('連不上 Gemini，請檢查網路'); }
+        data=await res.json().catch(()=>({}));
+        const busy=res.status===503||res.status===500;
+        if(busy && attempt<1){ if(onWait) onWait(used+' 忙線中，重試一次…'); await new Promise(r=>setTimeout(r,2500)); continue; }
+        if((busy||res.status===404) && mi<models.length-1){ if(onWait) onWait(used+(busy?' 一直忙線':' 找不到')+'，改用 '+models[mi+1]+'…'); continue tryModels; }
+        break tryModels;
       }
-      break;
     }
     if(!res.ok){
       const m=(data.error&&data.error.message)||('HTTP '+res.status);
-      if(res.status===503||res.status===500) throw new Error('Gemini 現在太多人在用，重試 2 次還是忙線。等一兩分鐘再試，或在 AI SETUP 換一個模型名稱');
+      if(res.status===503||res.status===500) throw new Error('Gemini 的模型現在都太多人在用（免費版常見），等幾分鐘再試');
       if(res.status===400 && /API key/i.test(m)) throw new Error('API key 無效，請重新確認');
+      if(res.status===401||res.status===403) throw new Error('金鑰沒有權限（'+res.status+'），請到 Google AI Studio 確認金鑰');
       if(res.status===429) throw new Error('免費額度用完或請求太頻繁，等一下再試');
       if(res.status===404) throw new Error('找不到模型「'+ai.model+'」，請在設定改模型名稱');
       throw new Error(m);
     }
+    if(used!==first && onWait) onWait('（這次改用 '+used+'）');
+    lastModel=used;
     const text=((data.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
     if(!text) throw new Error('AI 沒有回傳內容（可能被安全機制擋下），換個寫法再試一次');
     return text;
@@ -1978,15 +1987,16 @@ ${notes}
 
 【規則】
 1. 題目只能根據學習內容出，不可以加入內容沒提到的知識；內容太少就少出幾題。
-2. 題型混合：問答題（qa）與選擇題（mc），至少各一題。
-3. 選擇題要有 4 個選項，只有 1 個正確答案，錯誤選項要合理、不能一看就知道是錯的。
-4. 正確答案的位置要隨機分布，不要每題都是同一個位置。
-5. 每題附上一句簡短解析，題目不超過 60 字，答案不超過 120 字。
-6. 使用繁體中文。
-7. 只輸出 JSON，不要有任何其他文字或 markdown 符號。
+2. 如果學習內容只有主題名稱（例如「水果的單字」「常用動詞」），沒有具體的知識點（單字和意思、定義、公式、例子），就不要出題：cards 回傳空陣列，並加上 "reason":"too_vague"。不要出「這次學了什麼主題」這種沒有意義的題目。
+3. 題型混合：問答題（qa）與選擇題（mc），至少各一題。
+4. 選擇題要有 4 個選項，只有 1 個正確答案，錯誤選項要合理、不能一看就知道是錯的。
+5. 正確答案的位置要隨機分布，不要每題都是同一個位置。
+6. 每題附上一句簡短解析，題目不超過 60 字，答案不超過 120 字。
+7. 使用繁體中文。
+8. 只輸出 JSON，不要有任何其他文字或 markdown 符號。
 
 【輸出格式】
-{"subject":"科目名稱","cards":[{"type":"qa","question":"題目","answer":"答案","explanation":"解析"},{"type":"mc","question":"題目","options":["選項一","選項二","選項三","選項四"],"answer":0,"explanation":"解析"}]}`;
+{"subject":"科目名稱","reason":"","cards":[{"type":"qa","question":"題目","answer":"答案","explanation":"解析"},{"type":"mc","question":"題目","options":["選項一","選項二","選項三","選項四"],"answer":0,"explanation":"解析"}]}`;
   function cleanCards(j){
     const out=[]; (j&&Array.isArray(j.cards)?j.cards:[]).forEach(c=>{
       const q=String(c.question||'').trim(); if(!q) return;
@@ -2019,11 +2029,11 @@ ${notes}
     const st=$('ai-status'); st.classList.remove('ai-err');
     if(notes.length<8){ st.textContent='先寫下這輪念了什麼（至少一兩句）'; st.classList.add('ai-err'); $('ai-notes').focus(); return; }
     $('ai-gen').disabled=true; $('ai-redo').disabled=true; st.textContent='AI 出題中…';
-    onWait=n=>{ st.textContent='Gemini 忙線中，自動重試第 '+n+' 次…'; };
+    onWait=t=>{ st.textContent=t; };
     try{
       const j=await askJSON(CARD_PROMPT(sub,notes),.5);
       pending=cleanCards(j).map(c=>Object.assign(c,{sub:j.subject||sub||''}));
-      if(!pending.length) throw new Error('沒有產生可用的題目，內容寫具體一點再試試');
+      if(!pending.length) throw new Error(j&&j.reason==='too_vague' ? '內容太籠統，AI 沒辦法出題。寫具體一點，例如列出單字和意思、定義或公式' : '沒有產生可用的題目，內容寫具體一點再試試');
       st.textContent='產生 '+pending.length+' 題，取消勾選不要的再加入';
       renderPending();
       // keep what was studied with today's latest session, for the weekly summary
@@ -2091,7 +2101,7 @@ ${w.weak.join('\n')||'無'}
     const w=weekData();
     if(!w.count){ st.textContent='這 7 天還沒有完成的番茄，先念一輪再來'; st.classList.add('ai-err'); return; }
     $('ai-sum').disabled=true; st.textContent='AI 整理中…';
-    onWait=n=>{ st.textContent='Gemini 忙線中，自動重試第 '+n+' 次…'; };
+    onWait=t=>{ st.textContent=t; };
     try{
       const j=await askJSON(SUM_PROMPT(w),.6);
       const L=a=>Array.isArray(a)?a.map(String).filter(Boolean):[];
@@ -2111,11 +2121,11 @@ ${w.weak.join('\n')||'無'}
   };
 
   /* setup */
-  $('ai-save').onclick=()=>{ ai.key=$('ai-key').value.trim(); ai.model=$('ai-model').value.trim()||'gemini-flash-latest'; saveAI(); $('ai-set-status').classList.remove('ai-err'); $('ai-set-status').textContent=ai.key?'已儲存在這台裝置':'已清除金鑰'; };
+  $('ai-save').onclick=()=>{ ai.key=$('ai-key').value.trim(); ai.model=$('ai-model').value.trim()||'gemini-3.5-flash-lite'; saveAI(); $('ai-set-status').classList.remove('ai-err'); $('ai-set-status').textContent=ai.key?'已儲存在這台裝置':'已清除金鑰'; };
   $('ai-test').onclick=async()=>{
     $('ai-save').onclick(); const st=$('ai-set-status'); st.textContent='測試中…'; st.classList.remove('ai-err');
-    onWait=n=>{ st.textContent='Gemini 忙線中，自動重試第 '+n+' 次…'; };
-    try{ const j=await askJSON('只輸出這個 JSON：{"ok":true}',0); st.textContent=j&&j.ok?'連線成功，模型：'+ai.model:'有回應，但格式怪怪的'; }
+    onWait=t=>{ st.textContent=t; };
+    try{ const j=await askJSON('只輸出這個 JSON：{"ok":true}',0); st.textContent=j&&j.ok?'連線成功，模型：'+lastModel:'有回應，但格式怪怪的'; }
     catch(e){ st.textContent=e.message; st.classList.add('ai-err'); }
   };
   if(!ai.key) $('ai-set-box').open=true;
